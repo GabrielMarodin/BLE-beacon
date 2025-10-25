@@ -7,12 +7,14 @@
 #include "esp_bt_main.h"
 #include "esp_gap_ble_api.h"
 #include "esp_random.h"
+#include "esp_sleep.h"
+#include "esp_log.h"
 
 static const char *TAG = "BLE_SENSOR_BEACON";
 
 static esp_ble_adv_params_t adv_params = {
-    .adv_int_min = 0x20, // 20 ms
-    .adv_int_max = 0x40, // 40 ms
+    .adv_int_min = 0x50, // 20 ms
+    .adv_int_max = 0xA0, // 40 ms
     .adv_type = ADV_TYPE_NONCONN_IND,
     .own_addr_type = BLE_ADDR_TYPE_PUBLIC,
     .channel_map = ADV_CHNL_ALL,
@@ -41,8 +43,8 @@ void update_beacon_data(uint16_t sensor_val) {
         .set_scan_rsp = false,
         .include_name = true,
         .include_txpower = true,
-        .min_interval = 0x20,
-        .max_interval = 0x40,
+        .min_interval = 0x50,
+        .max_interval = 0xA0,
         .appearance = 0x00,
         .manufacturer_len = sizeof(payload),
         .p_manufacturer_data = payload,
@@ -69,8 +71,17 @@ void app_main(void) {
 
     while (1) {
         uint16_t teste_dado = esp_random() % 1000;
+
         update_beacon_data(teste_dado);
+
+        esp_ble_gap_start_advertising(&adv_params);
         ESP_LOGI(TAG, "Broadcast: %u", teste_dado);
-        vTaskDelay(pdMS_TO_TICKS(1000));
+
+        vTaskDelay(pdMS_TO_TICKS(10000));
+        esp_ble_gap_stop_advertising();
+        ESP_LOGI(TAG, "Sleep");
+
+        esp_sleep_enable_timer_wakeup(3600ULL * 1000000ULL);
+        esp_deep_sleep_start();
     }
 }
